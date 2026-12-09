@@ -544,8 +544,19 @@ window.FretFlowAudio = (function () {
             playHumanizedStrum(chord, code, sub, scheduledWhen);
           }
 
-          // Acoustic Drum Kit
-          if (style.indexOf("pop") >= 0) {
+          // Acoustic Drum Kit (5 distinct groove styles matching Stages 1–4)
+          if (style.indexOf("rock") >= 0) {
+            // Driving Rock Drive Kit (Stage 2 Power Chords & Barres)
+            if (sub === 0 || sub === 3 || sub === 4 || sub === 7) playBufferNode(drumBufferCache.kick, scheduledWhen, sub === 7 ? 0.62 : 0.86, null, -1);
+            if (sub === 2 || sub === 6) playBufferNode(drumBufferCache.snare, scheduledWhen, 0.76, null, -1);
+            playBufferNode(drumBufferCache.hat, scheduledWhen, sub % 2 === 0 ? 0.66 : 0.46, null, -1);
+          } else if (style.indexOf("soul") >= 0 || style.indexOf("blues") >= 0) {
+            // Laid-back Soul / Blues Pocket Kit (Stage 3–4 7th Chords & Triads)
+            if (sub === 0 || sub === 3 || sub === 5) playBufferNode(drumBufferCache.kick, scheduledWhen, sub === 0 ? 0.78 : 0.58, null, -1);
+            if (sub === 2 || sub === 6) playBufferNode(drumBufferCache.snare, scheduledWhen, 0.54, null, -1);
+            playBufferNode(drumBufferCache.shaker, scheduledWhen, sub % 2 === 0 ? 0.48 : 0.34, null, -1);
+            if (sub % 2 === 0) playBufferNode(drumBufferCache.hat, scheduledWhen, 0.36, null, -1);
+          } else if (style.indexOf("pop") >= 0) {
             if (sub === 0 || sub === 3 || sub === 4) playBufferNode(drumBufferCache.kick, scheduledWhen, 0.82, null, -1);
             if (sub === 2 || sub === 6) playBufferNode(drumBufferCache.snare, scheduledWhen, 0.66, null, -1);
             playBufferNode(drumBufferCache.hat, scheduledWhen, sub % 2 === 0 ? 0.62 : 0.40, null, -1);
@@ -589,6 +600,9 @@ window.FretFlowAudio = (function () {
 
   function updateBpm(bpm) { if (grooveCfg) grooveCfg.bpm = bpm; }
   function setGuideGuitar(enabled) { if (grooveCfg) grooveCfg.playGuideGuitar = enabled; }
+  function updateStrumSteps(steps) {
+    if (grooveCfg && steps && steps.length) grooveCfg.strumSteps = steps;
+  }
   function selectChordIndex(idx) {
     if (grooveCfg) grooveChordIdx = idx % grooveCfg.chordLoop.length;
   }
@@ -608,6 +622,7 @@ window.FretFlowAudio = (function () {
     startGroove: startGroove,
     updateBpm: updateBpm,
     setGuideGuitar: setGuideGuitar,
+    updateStrumSteps: updateStrumSteps,
     selectChordIndex: selectChordIndex,
     stopGroove: stopGroove,
     stopAll: stopAll

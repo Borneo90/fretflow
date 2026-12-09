@@ -393,6 +393,56 @@ button:disabled { opacity: 0.42; cursor: not-allowed; }
   width: 100%; accent-color: var(--amber); height: 24px; cursor: pointer;
 }
 
+/* Optional Learned Strum Pattern Switcher Menu under Groove */
+.pattern-menu-btn {
+  width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 12px;
+  background: var(--surface-elev); border: 1.2px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 13px; font-weight: 700; color: var(--text); text-align: left;
+}
+.pattern-menu-btn.custom {
+  border-color: rgba(56, 189, 248, 0.75);
+  background: rgba(12, 45, 66, 0.35);
+}
+.pattern-menu-drawer {
+  display: flex; flex-direction: column; gap: 6px;
+  max-height: 250px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 8px; border-radius: 12px;
+  background: var(--bg); border: 1px solid var(--border);
+}
+.pattern-menu-hint {
+  font-size: 11px; color: var(--text-sec); padding: 2px 4px 4px;
+}
+.pattern-option {
+  width: 100%; padding: 9px 10px; border-radius: 10px;
+  background: var(--surface); border: 1.2px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  text-align: left;
+}
+.pattern-option.selected {
+  background: var(--amber-bg); border-color: var(--amber);
+}
+.pattern-opt-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pattern-opt-title {
+  font-size: 13px; font-weight: 800; color: var(--text);
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.pattern-option.selected .pattern-opt-title { color: var(--amber); }
+.pattern-opt-badge {
+  font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+  background: var(--surface-elev); color: var(--text-sec);
+}
+.pattern-opt-default {
+  font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+  background: var(--emerald-bg); color: var(--emerald);
+}
+.pattern-opt-arrows {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px; font-weight: 800; letter-spacing: 2px; color: var(--sky);
+  white-space: nowrap; flex-shrink: 0;
+}
+.pattern-option.selected .pattern-opt-arrows { color: #FDE68A; }
+
 .instruction-card {
   background: var(--surface); border: 1px solid var(--border);
   border-radius: 16px; padding: 14px; font-size: 15px; line-height: 1.5;

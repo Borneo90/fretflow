@@ -32,6 +32,7 @@
   // Global app state
   var appState = {
     lessons: [],
+    strumPatterns: [],
     progress: loadProgress(),
     route: "home", // "home" | "lesson" | "quiz"
     selectedStage: 1,
@@ -47,6 +48,8 @@
     localChordIndex: 0,
     manualReps: 0,
     showDrillNotes: false,
+    customDrillPatternId: null,
+    showPatternMenu: false,
     highlightedString: null,
     statusMessage: null,
     patternDemoSub: -1,
@@ -159,6 +162,8 @@
     appState.localChordIndex = 0;
     appState.manualReps = 0;
     appState.showDrillNotes = false;
+    appState.customDrillPatternId = null;
+    appState.showPatternMenu = false;
     render();
     window.scrollTo(0, 0);
   }
@@ -194,11 +199,31 @@
     appState.localChordIndex = 0;
     appState.manualReps = 0;
     appState.showDrillNotes = false;
+    appState.customDrillPatternId = null;
+    appState.showPatternMenu = false;
     render();
     window.scrollTo(0, 0);
   }
 
+  function getLearnedPatternsForLesson(lesson) {
+    if (!appState.strumPatterns.length) return [];
+    if (appState.progress.developerMode) return appState.strumPatterns.slice(0);
+    return appState.strumPatterns.filter(function (p) {
+      return p.introducedInLesson <= lesson.orderIndex;
+    });
+  }
+
+  function formatPatternArrows(steps) {
+    return (steps || []).slice(0, 8).map(function (c) {
+      return (STROKE_META[c] || STROKE_META.R).symbol;
+    }).join(" ");
+  }
+
   function getActiveSlidePattern(lesson, slide) {
+    if (slide.slideType === "PRACTICE_DRILL" && appState.customDrillPatternId) {
+      var found = appState.strumPatterns.find(function (p) { return p.id === appState.customDrillPatternId; });
+      if (found) return found;
+    }
     if (slide.strumPattern) return slide.strumPattern;
     return DEFAULT_PATTERNS[lesson.orderIndex] || DEFAULT_PATTERNS[3];
   }
@@ -442,8 +467,9 @@
 
     var stepperHtml = lesson.slides.map(function (s, idx) {
       var cls = idx === appState.slideIndex ? "active" : (idx < appState.slideIndex ? "done" : "");
-      if (s.slideType === "PRACTICE_DRILL") cls += " drill";
-      var label = s.slideType === "PRACTICE_DRILL" ? "Drill" : String(idx + 1);
+      var isWarmup = s.slideType === "CONCEPT" && (s.headline || "").indexOf("New Strum Pattern") === 0;
+      if (s.slideType === "PRACTICE_DRILL" || isWarmup) cls += " drill";
+      var label = s.slideType === "PRACTICE_DRILL" ? "Drill" : (isWarmup ? "Strum" : String(idx + 1));
       return '<button class="step-pill ' + cls + '" data-slide="' + idx + '">' + label + '</button>';
     }).join("");
 
@@ -505,6 +531,44 @@
         ? ('<span style="color:var(--amber)">Count-In: ' + appState.groove.countInBeat + '...</span>')
         : (appState.bpm + ' BPM');
 
+      var learnedPatterns = getLearnedPatternsForLesson(lesson);
+      var defaultPatId = slide.strumPattern ? slide.strumPattern.id : null;
+      var activePatId = activePattern.id || defaultPatId;
+      var isUsingCustomPat = !!appState.customDrillPatternId && appState.customDrillPatternId !== defaultPatId;
+
+      var patternMenuHtml = "";
+      if (learnedPatterns.length > 1) {
+        var drawerHtml = "";
+        if (appState.showPatternMenu) {
+          var optRows = learnedPatterns.map(function (p) {
+            var isSel = p.id === activePatId;
+            var isDef = p.id === defaultPatId;
+            return '<button class="pattern-option ' + (isSel ? "selected" : "") + '" data-pick-pattern="' + esc(p.id) + '">'
+              + '<div class="pattern-opt-left">'
+              + '  <div class="pattern-opt-title">' + (isSel ? "✓ " : "") + esc(p.name)
+              + '    <span class="pattern-opt-badge">L' + p.introducedInLesson + '</span>'
+              + (isDef ? '<span class="pattern-opt-default">Lesson Default</span>' : '')
+              + '  </div>'
+              + '</div>'
+              + '<span class="pattern-opt-arrows">' + formatPatternArrows(p.steps) + '</span>'
+              + '</button>';
+          }).join("");
+          drawerHtml = '<div class="pattern-menu-drawer">'
+            + '<div class="pattern-menu-hint">Practice these chords with any strumming pattern you\'ve learned' + (appState.progress.developerMode ? ' (All 16 unlocked in Dev Mode)' : '') + ' — switches live even while playing!</div>'
+            + optRows
+            + '</div>';
+        }
+
+        patternMenuHtml = ''
+          + '<button class="pattern-menu-btn ' + (isUsingCustomPat ? "custom" : "") + '" id="btnPatternMenu">'
+          + '  <span>⇄ Pattern: <strong style="color:' + (isUsingCustomPat ? "var(--sky)" : "var(--amber)") + '">' + esc(activePattern.name) + '</strong>'
+          + (isUsingCustomPat ? ' <span class="pattern-opt-badge" style="color:var(--sky)">Custom</span>' : '')
+          + '  </span>'
+          + '  <span style="color:var(--text-sec);font-size:12px">' + (appState.showPatternMenu ? "Close ▲" : ("Learned (" + learnedPatterns.length + ") ▾")) + '</span>'
+          + '</button>'
+          + drawerHtml;
+      }
+
       drillHtml = '<div class="card col-stack" style="gap:10px;padding:12px">'
         + '  <div class="drill-timeline">' + timelineTiles + '</div>'
         + '  <div class="beats-row">'
@@ -517,6 +581,7 @@
         + '    <button class="' + (appState.groove.isPlaying ? "btn-coral" : "btn-emerald") + '" style="flex:1.25" id="btnToggleGroove">' + (appState.groove.isPlaying ? "❚❚ Stop Groove" : "▶ Start Groove") + '</button>'
         + '    <button class="btn-outline" style="flex:1;border-color:' + (drillComplete ? "var(--emerald)" : "var(--border)") + ';color:' + (drillComplete ? "var(--emerald)" : "var(--text)") + '" id="btnAddRep">' + (drillComplete ? "✓ " : "+ ") + 'Reps ' + reps + '/' + targetReps + '</button>'
         + '  </div>'
+        + patternMenuHtml
         + '</div>';
     }
 
@@ -704,6 +769,23 @@
     if (btnDrillNotes) {
       btnDrillNotes.onclick = function () { appState.showDrillNotes = !appState.showDrillNotes; render(); };
     }
+    var btnPatternMenu = document.getElementById("btnPatternMenu");
+    if (btnPatternMenu) {
+      btnPatternMenu.onclick = function () { appState.showPatternMenu = !appState.showPatternMenu; render(); };
+    }
+    root.querySelectorAll("[data-pick-pattern]").forEach(function (optBtn) {
+      optBtn.onclick = function () {
+        var pickedId = optBtn.getAttribute("data-pick-pattern");
+        var defaultId = slide.strumPattern ? slide.strumPattern.id : null;
+        appState.customDrillPatternId = (pickedId === defaultId) ? null : pickedId;
+        appState.showPatternMenu = false;
+        var chosen = appState.strumPatterns.find(function (p) { return p.id === pickedId; });
+        if (chosen) {
+          window.FretFlowAudio.updateStrumSteps(chosen.steps);
+        }
+        render();
+      };
+    });
 
     // Bottom Dock
     document.getElementById("btnPrevSlide").onclick = function () { if (!isFirst) selectSlide(appState.slideIndex - 1); };
@@ -1003,11 +1085,12 @@
     }, 120);
   });
 
-  // Boot: load exported 36-lesson curriculum JSON
+  // Boot: load exported 36-lesson curriculum JSON + 16 strumming patterns
   fetch("./data/curriculum.json")
     .then(function (r) { return r.json(); })
     .then(function (data) {
       appState.lessons = data.lessons || [];
+      appState.strumPatterns = data.strumPatterns || [];
       var next = appState.lessons.find(function (l) { return !isLessonMastered(l.id); });
       appState.selectedStage = next ? next.stageNumber : 1;
       render();
