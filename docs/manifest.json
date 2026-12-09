@@ -1,0 +1,17 @@
+{
+  "name": "FretFlow — Guitar Chord Mastery",
+  "short_name": "FretFlow",
+  "description": "36-lesson beginner-to-intermediate guitar chord, strumming, barre, triad & CAGED mastery trainer with real-time acoustic guitar and drum audio.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0E1117",
+  "theme_color": "#0E1117",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
